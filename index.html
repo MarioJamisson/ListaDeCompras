@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Lista de compras interativa e inteligente — organize suas compras de forma simples e rápida." />
+  <meta name="theme-color" content="#fff8f0" />
+  <title>Mercantil — Lista de Compras</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Skip navigation for accessibility -->
+  <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
+
+  <!-- Animated food background (populated by JS) -->
+  <div class="food-bg" id="food-bg" aria-hidden="true"></div>
+
+  <div class="app-wrapper">
+
+    <!-- ===== HEADER ===== -->
+    <header class="app-header" role="banner">
+      <div class="header-ribbon">
+        <h1 class="app-title">🛒 Mercantil</h1>
+        <p class="app-subtitle">sua lista de compras</p>
+      </div>
+      <!-- Stats bar -->
+      <div class="stats-bar" role="status" aria-live="polite" aria-label="Resumo da lista">
+        <div class="stat-chip">
+          <span class="stat-value" id="stat-total">0</span>
+          <span class="stat-label">itens</span>
+        </div>
+        <div class="stat-chip stat-chip--done">
+          <span class="stat-value" id="stat-checked">0</span>
+          <span class="stat-label">marcados</span>
+        </div>
+        <div class="stat-chip stat-chip--pending">
+          <span class="stat-value" id="stat-pending">0</span>
+          <span class="stat-label">pendentes</span>
+        </div>
+      </div>
+      <!-- Progress bar -->
+      <div class="progress-wrap" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso das compras" id="progress-bar-wrap">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+    </header>
+
+    <!-- ===== MAIN ===== -->
+    <main id="main-content" class="app-main">
+
+      <!-- Add / Search toolbar -->
+      <section class="toolbar" aria-label="Adicionar e pesquisar itens">
+        <div class="add-form" role="form" aria-label="Adicionar novo item">
+          <div class="input-row">
+            <div class="input-wrap">
+              <label for="item-name" class="sr-only">Nome do item</label>
+              <input
+                type="text"
+                id="item-name"
+                class="input-field"
+                placeholder="Adicionar item..."
+                maxlength="80"
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="true"
+                aria-required="true"
+              />
+            </div>
+
+            <div class="input-wrap input-wrap--qty">
+              <label for="item-qty" class="sr-only">Quantidade</label>
+              <input
+                type="number"
+                id="item-qty"
+                class="input-field input-field--qty"
+                placeholder="Qtd"
+                min="1"
+                max="999"
+                value="1"
+                aria-label="Quantidade"
+              />
+            </div>
+
+            <div class="input-wrap input-wrap--unit">
+              <label for="item-unit" class="sr-only">Unidade</label>
+              <select id="item-unit" class="input-field input-field--select" aria-label="Unidade de medida">
+                <option value="un">un</option>
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="L">L</option>
+                <option value="ml">ml</option>
+                <option value="cx">cx</option>
+                <option value="pct">pct</option>
+                <option value="dz">dz</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-row input-row--second">
+            <div class="input-wrap input-wrap--category">
+              <label for="item-category" class="sr-only">Categoria</label>
+              <select id="item-category" class="input-field input-field--select" aria-label="Categoria do item">
+                <option value="🛒" data-color="#f59e0b">🛒 Geral</option>
+                <option value="🥩" data-color="#ef4444">🥩 Carnes</option>
+                <option value="🥦" data-color="#22c55e">🥦 Hortifruti</option>
+                <option value="🥛" data-color="#3b82f6">🥛 Laticínios</option>
+                <option value="🍞" data-color="#d97706">🍞 Padaria</option>
+                <option value="🫙" data-color="#8b5cf6">🫙 Enlatados</option>
+                <option value="🧹" data-color="#06b6d4">🧹 Limpeza</option>
+                <option value="💊" data-color="#ec4899">💊 Higiene</option>
+                <option value="🍷" data-color="#dc2626">🍷 Bebidas</option>
+                <option value="❄️" data-color="#0ea5e9">❄️ Congelados</option>
+              </select>
+            </div>
+
+            <div class="input-wrap input-wrap--price">
+              <label for="item-price" class="sr-only">Preço estimado</label>
+              <input
+                type="number"
+                id="item-price"
+                class="input-field"
+                placeholder="R$ Preço"
+                min="0"
+                step="0.01"
+                aria-label="Preço estimado"
+              />
+            </div>
+
+            <button id="btn-add" class="btn btn--add" aria-label="Adicionar item à lista">
+              <span class="btn-icon" aria-hidden="true">+</span>
+              <span class="btn-label">Adicionar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="search-filter-row" role="search">
+          <div class="search-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <label for="search-input" class="sr-only">Pesquisar itens</label>
+            <input
+              type="search"
+              id="search-input"
+              class="input-field input-field--search"
+              placeholder="Pesquisar na lista..."
+              aria-label="Pesquisar itens na lista"
+            />
+          </div>
+          <div class="filter-chips" role="group" aria-label="Filtrar itens">
+            <button class="filter-chip filter-chip--active" data-filter="all" aria-pressed="true">Todos</button>
+            <button class="filter-chip" data-filter="pending" aria-pressed="false">Pendentes</button>
+            <button class="filter-chip" data-filter="done" aria-pressed="false">Marcados</button>
+          </div>
+        </div>
+
+        <!-- Category filter pills -->
+        <div class="category-filter" role="group" aria-label="Filtrar por categoria" id="category-filter">
+          <!-- populated by JS -->
+        </div>
+      </section>
+
+      <!-- Budget tracker -->
+      <section class="budget-section" aria-label="Controle de orçamento">
+        <div class="budget-inner">
+          <div class="budget-info">
+            <span class="budget-label">💰 Orçamento estimado</span>
+            <span class="budget-value" id="budget-total">R$ 0,00</span>
+          </div>
+          <div class="budget-info">
+            <span class="budget-label">✅ Selecionado</span>
+            <span class="budget-value budget-value--accent" id="budget-selected">R$ 0,00</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- List area -->
+      <section class="list-section" aria-label="Lista de compras">
+        <div class="list-header">
+          <h2 class="list-title" id="list-section-title">Minha Lista</h2>
+          <div class="list-actions">
+            <button class="btn btn--ghost btn--sm" id="btn-clear-done" aria-label="Remover itens marcados">
+              🗑️ Limpar marcados
+            </button>
+            <button class="btn btn--ghost btn--sm" id="btn-clear-all" aria-label="Limpar toda a lista">
+              💣 Limpar tudo
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="empty-state" role="status" aria-live="polite">
+          <div class="empty-icon" aria-hidden="true">🛍️</div>
+          <p class="empty-title">Sua lista está vazia</p>
+          <p class="empty-sub">Adicione um item acima para começar!</p>
+        </div>
+
+        <!-- No results state -->
+        <div class="empty-state hidden" id="no-results-state" role="status" aria-live="polite">
+          <div class="empty-icon" aria-hidden="true">🔍</div>
+          <p class="empty-title">Nenhum resultado encontrado</p>
+          <p class="empty-sub">Tente pesquisar por outro termo.</p>
+        </div>
+
+        <!-- Items list -->
+        <ul class="items-list" id="items-list" role="list" aria-label="Itens da lista de compras">
+          <!-- populated by JS -->
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="app-footer" role="contentinfo">
+      <p>🛒 <strong>Mercantil</strong> · Lista de Compras · <span id="footer-date"></span></p>
+    </footer>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay hidden" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">✏️ Editar Item</h2>
+        <button class="modal-close" id="modal-close" aria-label="Fechar modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="edit-name" class="form-label">Nome do item</label>
+          <input type="text" id="edit-name" class="input-field" maxlength="80" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-qty" class="form-label">Quantidade</label>
+            <input type="number" id="edit-qty" class="input-field" min="1" max="999" />
+          </div>
+          <div class="form-group">
+            <label for="edit-unit" class="form-label">Unidade</label>
+            <select id="edit-unit" class="input-field">
+              <option value="un">un</option>
+              <option value="kg">kg</option>
+              <option value="g">g</option>
+              <option value="L">L</option>
+              <option value="ml">ml</option>
+              <option value="cx">cx</option>
+              <option value="pct">pct</option>
+              <option value="dz">dz</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-category" class="form-label">Categoria</label>
+            <select id="edit-category" class="input-field">
+              <option value="🛒">🛒 Geral</option>
+              <option value="🥩">🥩 Carnes</option>
+              <option value="🥦">🥦 Hortifruti</option>
+              <option value="🥛">🥛 Laticínios</option>
+              <option value="🍞">🍞 Padaria</option>
+              <option value="🫙">🫙 Enlatados</option>
+              <option value="🧹">🧹 Limpeza</option>
+              <option value="💊">💊 Higiene</option>
+              <option value="🍷">🍷 Bebidas</option>
+              <option value="❄️">❄️ Congelados</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-price" class="form-label">Preço (R$)</label>
+            <input type="number" id="edit-price" class="input-field" min="0" step="0.01" placeholder="0,00" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-note" class="form-label">Observação (opcional)</label>
+          <input type="text" id="edit-note" class="input-field" maxlength="120" placeholder="Ex: marca preferida, tamanho..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn--ghost" id="modal-cancel">Cancelar</button>
+        <button class="btn btn--primary" id="modal-save">💾 Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Confirm Dialog -->
+  <div class="modal-overlay hidden" id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal modal--sm">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirm-title">⚠️ Confirmar</h2>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="confirm-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn--ghost" id="confirm-cancel">Cancelar</button>
+        <button class="btn btn--danger" id="confirm-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
